@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Dosis Pupuk</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <!-- Leaflet CSS and JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    <script src="https://unpkg.com/leaflet-geometryutil@0.10.1/src/leaflet.geometryutil.js"></script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        #map {
+            height: 400px;
+            width: 100%;
+            border-radius: 0.5rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold text-center mb-8 text-gray-800 flex items-center justify-center space-x-4">
+            <img src="https://th.bing.com/th/id/OIP.c1k9qds9V5wEimSoqCAH5gHaIf?r=0&cb=iwc2&rs=1&pid=ImgDetMain" alt="Kabupaten Manggarai Barat" class="w-10 h-10 object-contain" />
+            <span>PupukCerdas - Dosis Pupuk Berbasis Spasial</span>
+        </h1>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Left Column: Map and Area -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700">
+                    <i class="fas fa-map-marker-alt text-blue-600 mr-2"></i>
+                    Land Area Measurement
+                </h2>
+                <div id="map" class="mb-4"></div>
+                <p class="text-sm text-gray-600 mb-2">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Click the rectangle or polygon tool to draw your land area on the map. Double-click to finish drawing.
+                </p>
+                <div class="grid grid-cols-3 gap-4 mb-4">
+                    <div class="bg-gray-50 p-3 rounded-lg">
+                        <p class="text-sm text-gray-600">Square Meters (m²)</p>
+                        <p id="area-m2" class="font-semibold text-lg">0</p>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded-lg">
+                        <p class="text-sm text-gray-600">Hectares (ha)</p>
+                        <p id="area-ha" class="font-semibold text-lg">0</p>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded-lg">
+                        <p class="text-sm text-gray-600">Acres</p>
+                        <p id="area-acres" class="font-semibold text-lg">0</p>
+                    </div>
+                </div>
+                <button id="reset-map" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 transition-colors">
+                    <i class="fas fa-trash-alt mr-2"></i>Reset Area
+                </button>
+            </div>
+
+            <!-- Right Column: District Selection, Crop Selection and Results -->
+            <div class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700">
+                    <i class="fas fa-calculator text-green-600 mr-2"></i>
+                    Fertilizer Calculation
+                </h2>
+
+                <!-- District Selection -->
+                <div class="mb-6">
+                    <label class="block text-gray-700 font-bold mb-2 text-lg">
+                        <i class="fas fa-map-marker-alt text-blue-600 mr-2"></i>
+                        Select District (Kecamatan):
+                    </label>
+                    <select id="district-select" class="w-full p-3 border-2 border-blue-200 rounded-lg focus:border-green-500 focus:outline-none text-gray-700 bg-white hover:border-green-400 transition-colors text-base">
+                        <option value="">-- Select District --</option>
+                        <option value="macang-pacar">Macang Pacar (Urea: 150kg, NPK: 300kg per ha)</option>
+                        <option value="kuwus">Kuwus (Urea: 200kg, NPK: 300kg per ha)</option>
+                        <option value="lembor">Lembor (Urea: 250kg, NPK: 300kg per ha)</option>
+                        <option value="sano-nggoang">Sano Nggoang (Urea: 200kg, NPK: 300kg per ha)</option>
+                        <option value="komodo">Komodo (Urea: 225kg, NPK: 250kg per ha)</option>
+                        <option value="boleng">Boleng (Urea: 225kg, NPK: 250kg per ha)</option>
+                        <option value="welak">Welak (Urea: 150kg, NPK: 300kg per ha)</option>
+                        <option value="ndoso">Ndoso (Urea: 200kg, NPK: 300kg per ha)</option>
+                        <option value="lembor-selatan">Lembor Selatan (Urea: 200kg, NPK: 300kg per ha)</option>
+                        <option value="mbeliling">Mbeliling (Urea: 150kg, NPK: 300kg per ha)</option>
+                        <option value="pacar">Pacar (Urea: 175kg, NPK: 375kg per ha)</option>
+                        <option value="kuwus-barat">Kuwus Barat (Urea: 175kg, NPK: 375kg per ha)</option>
+                    </select>
+                    <p class="text-sm text-gray-500 mt-2">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Each district has specific fertilizer dosage recommendations
+                    </p>
+                </div>
+
+                <!-- Crop Selection -->
+                <div class="mb-6">
+                    <label class="block text-gray-700 text-sm font-bold mb-2">Select Crop:</label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <button class="crop-btn bg-white border-2 border-gray-200 p-4 rounded-lg hover:border-green-500 focus:border-green-500 focus:outline-none transition-colors" data-crop="rice">
+                            <i class="fas fa-seedling text-2xl mb-2 text-green-600"></i>
+                            <p class="text-sm">Padi</p>
+                        </button>
+                        <button class="crop-btn bg-white border-2 border-gray-200 p-4 rounded-lg hover:border-green-500 focus:border-green-500 focus:outline-none transition-colors" data-crop="corn">
+                            <i class="fas fa-apple-alt text-2xl mb-2 text-yellow-600"></i>
+                            <p class="text-sm">Jagung</p>
+                        </button>
+                        <button class="crop-btn bg-white border-2 border-gray-200 p-4 rounded-lg hover:border-green-500 focus:border-green-500 focus:outline-none transition-colors" data-crop="legumes">
+                            <i class="fas fa-leaf text-2xl mb-2 text-green-500"></i>
+                            <p class="text-sm">Kedelai</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Results -->
+                <div id="results" class="hidden">
+                    <h3 class="font-semibold text-lg mb-3 text-gray-700">Required Fertilizer:</h3>
+                    <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-sm text-gray-600">Urea</p>
+                                <p id="urea-amount" class="font-semibold text-lg">0 kg</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-600">NPK</p>
+                                <p id="npk-amount" class="font-semibold text-lg">0 kg</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Application Suggestions -->
+                    <div class="bg-blue-50 p-4 rounded-lg mb-4">
+                        <h4 class="font-semibold text-sm text-blue-700 mb-2">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            Application Suggestions
+                        </h4>
+                        <p id="suggestions" class="text-sm text-blue-600 whitespace-pre-line">
+                            Select a crop and draw your land area on the map to get fertilizer recommendations.
+                        </p>
+                    </div>
+
+                    <!-- Organic Farming Message -->
+                    <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                        <p class="text-sm text-green-800 whitespace-pre-line">
+                            🌱 Optimal Hasil, Minimalkan Kimia!
+
+Padukan pemakaian pupuk organik seperti kompos dan kotoran ternak dengan pupuk kimia, niscaya hasil Panen Anda meningkat hingga 50% lebih tinggi. Lebih subur, lebih lestari! 💚✨
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // District-specific fertilizer dosage standards per hectare
+        const DISTRICT_STANDARDS = {
+            'macang-pacar': { urea: 150, npk: 300, name: 'Macang Pacar' },
+            'kuwus': { urea: 200, npk: 300, name: 'Kuwus' },
+            'lembor': { urea: 250, npk: 300, name: 'Lembor' },
+            'sano-nggoang': { urea: 200, npk: 300, name: 'Sano Nggoang' },
+            'komodo': { urea: 225, npk: 250, name: 'Komodo' },
+            'boleng': { urea: 225, npk: 250, name: 'Boleng' },
+            'welak': { urea: 150, npk: 300, name: 'Welak' },
+            'ndoso': { urea: 200, npk: 300, name: 'Ndoso' },
+            'lembor-selatan': { urea: 200, npk: 300, name: 'Lembor Selatan' },
+            'mbeliling': { urea: 150, npk: 300, name: 'Mbeliling' },
+            'pacar': { urea: 175, npk: 375, name: 'Pacar' },
+            'kuwus-barat': { urea: 175, npk: 375, name: 'Kuwus Barat' }
+        };
+
+        // Initialize map layers
+        const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        });
+
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles © Esri'
+        });
+
+        // Initialize map centered on user coordinates
+        const map = L.map('map', {
+            center: [-8.81057322246452, 120.19780682083613],
+            zoom: 13,
+            layers: [osmLayer]
+        });
+
+        // Layer control to toggle between OSM and Satellite
+        const baseMaps = {
+            "OpenStreetMap": osmLayer,
+            "Satellite": satelliteLayer
+        };
+        L.control.layers(baseMaps).addTo(map);
+
+        // Initialize drawing controls
+        const drawnItems = new L.FeatureGroup();
+        map.addLayer(drawnItems);
+
+        const drawControl = new L.Control.Draw({
+            draw: {
+                polygon: {
+                    allowIntersection: false,
+                    showArea: true
+                },
+                marker: false,
+                circlemarker: false,
+                circle: false,
+                rectangle: {
+                    showArea: true
+                },
+                polyline: false
+            },
+            edit: {
+                featureGroup: drawnItems,
+                remove: true
+            }
+        });
+        map.addControl(drawControl);
+
+        let selectedCrop = null;
+        let selectedDistrict = null;
+        let currentArea = 0;
+
+        // Handle district selection
+        document.getElementById('district-select').addEventListener('change', function() {
+            selectedDistrict = this.value;
+            // Store the selected district
+            localStorage.setItem('selectedDistrict', selectedDistrict);
+            // Update UI
+            this.classList.add('border-green-500', 'bg-green-50');
+            calculateFertilizer();
+        });
+
+        // Restore selected district if any
+        const savedDistrict = localStorage.getItem('selectedDistrict');
+        if (savedDistrict) {
+            const districtSelect = document.getElementById('district-select');
+            districtSelect.value = savedDistrict;
+            selectedDistrict = savedDistrict;
+            districtSelect.classList.add('border-green-500', 'bg-green-50');
+            calculateFertilizer();
+        }
+
+        // Handle area drawing
+        map.on('draw:created', function(e) {
+            drawnItems.clearLayers();
+            const layer = e.layer;
+            drawnItems.addLayer(layer);
+            
+            // Calculate area
+            let areaInSquareMeters;
+            if (e.layerType === 'polygon') {
+                const latlngs = layer.getLatLngs()[0];
+                areaInSquareMeters = L.GeometryUtil.geodesicArea(latlngs);
+            } else if (e.layerType === 'rectangle') {
+                const bounds = layer.getBounds();
+                const corners = [
+                    bounds.getNorthWest(),
+                    bounds.getNorthEast(),
+                    bounds.getSouthEast(),
+                    bounds.getSouthWest()
+                ];
+                areaInSquareMeters = L.GeometryUtil.geodesicArea(corners);
+            }
+            
+            updateAreaDisplay(areaInSquareMeters);
+            calculateFertilizer();
+            
+            // Add popup with area information
+            const areaHa = (areaInSquareMeters / 10000).toFixed(4);
+            layer.bindPopup(`Area: ${areaHa} hectares`).openPopup();
+        });
+
+        // Handle editing
+        map.on('draw:edited', function(e) {
+            const layers = e.layers;
+            layers.eachLayer(function(layer) {
+                const latlngs = layer.getLatLngs()[0];
+                const areaInSquareMeters = L.GeometryUtil.geodesicArea(latlngs);
+                updateAreaDisplay(areaInSquareMeters);
+                calculateFertilizer();
+                
+                // Update popup
+                const areaHa = (areaInSquareMeters / 10000).toFixed(4);
+                layer.setPopupContent(`Area: ${areaHa} hectares`).openPopup();
+            });
+        });
+
+        // Handle deletion
+        map.on('draw:deleted', function() {
+            updateAreaDisplay(0);
+            calculateFertilizer();
+        });
+
+        // Handle crop selection
+        document.querySelectorAll('.crop-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                // Remove active state from all buttons
+                document.querySelectorAll('.crop-btn').forEach(b => 
+                    b.classList.remove('border-green-500', 'bg-green-50'));
+                
+                // Add active state to clicked button
+                this.classList.add('border-green-500', 'bg-green-50');
+                selectedCrop = this.dataset.crop;
+                calculateFertilizer();
+            });
+        });
+
+        // Reset map button
+        document.getElementById('reset-map').addEventListener('click', function() {
+            drawnItems.clearLayers();
+            updateAreaDisplay(0);
+            calculateFertilizer();
+        });
+
+        function updateAreaDisplay(areaInSquareMeters) {
+            currentArea = areaInSquareMeters;
+            document.getElementById('area-m2').textContent = Math.round(areaInSquareMeters).toLocaleString();
+            document.getElementById('area-ha').textContent = (areaInSquareMeters / 10000).toFixed(4);
+            document.getElementById('area-acres').textContent = (areaInSquareMeters / 4046.86).toFixed(4);
+        }
+
+        function calculateFertilizer() {
+            const results = document.getElementById('results');
+            const hectares = currentArea / 10000;
+
+            if (!selectedDistrict) {
+                document.getElementById('district-select').classList.add('border-red-500');
+                return;
+            }
+            
+            if (selectedCrop && selectedDistrict && currentArea > 0) {
+                document.getElementById('district-select').classList.remove('border-red-500');
+                results.classList.remove('hidden');
+
+                let ureaAmount, npkAmount, suggestions;
+
+                if (selectedCrop === 'rice') {
+                    const district = DISTRICT_STANDARDS[selectedDistrict];
+                    ureaAmount = (hectares * district.urea).toFixed(2);
+                    npkAmount = (hectares * district.npk).toFixed(2);
+
+                    suggestions = `Untuk lahan ${selectedCrop} di Kecamatan ${district.name} seluas ${hectares.toFixed(4)} hectares:\n\n`;
+                    suggestions += `Rekomendasi dosis pupuk:\n`;
+                    suggestions += `• Pupuk Urea: ${ureaAmount} kg\n`;
+                    suggestions += `• Pupuk NPK: ${npkAmount} kg\n\n`;
+
+                    const npk50 = (npkAmount * 0.5).toFixed(2);
+                    const npk25 = (npkAmount * 0.25).toFixed(2);
+                    const urea33 = (ureaAmount / 3).toFixed(2);
+                    suggestions += "Saran: Aplikasikan pupuk dalam 2-3 kali pembagian selama masa tanam.\n\n";
+                    suggestions += "Dosis anjuran pupuk untuk Padi:\n\n";
+                    suggestions += "1. Pupuk NPK\n";
+                    suggestions += "Waktu aplikasi:\n";
+                    suggestions += `• 50% diberikan saat tanam (umur 0 hari): ${npk50} kg\n`;
+                    suggestions += `• 25% diberikan pada fase anakan maksimum (umur 21–25 hari): ${npk25} kg\n`;
+                    suggestions += `• 25% diberikan pada fase primordia (umur 40–45 hari): ${npk25} kg\n\n`;
+                    suggestions += "2. Pupuk Urea (Nitrogen)\n";
+                    suggestions += "Waktu aplikasi:\n";
+                    suggestions += `• 1/3 bagian saat tanam (umur 0 hari): ${urea33} kg\n`;
+                    suggestions += `• 1/3 bagian saat umur 21–25 hari (anakan maksimum): ${urea33} kg\n`;
+                    suggestions += `• 1/3 bagian saat umur 40–45 hari (primordia): ${urea33} kg`;
+                } else if (selectedCrop === 'corn') {
+                    ureaAmount = (hectares * 250).toFixed(2);
+                    npkAmount = (hectares * 350).toFixed(2);
+                    suggestions = `Untuk lahan ${selectedCrop} seluas ${hectares.toFixed(4)} hectares:\n\n`;
+                    suggestions += `Rekomendasi dosis pupuk:\n`;
+                    suggestions += `• Pupuk Urea: ${ureaAmount} kg\n`;
+                    suggestions += `• Pupuk NPK: ${npkAmount} kg\n\n`;
+                    suggestions += "Saran: Aplikasikan NPK saat tanam dan Urea dalam 2 kali pembagian (30 dan 45 hari setelah tanam).";
+                } else if (selectedCrop === 'legumes') {
+                    ureaAmount = (hectares * 50).toFixed(2);
+                    npkAmount = (hectares * 150).toFixed(2);
+                    suggestions = `Untuk lahan ${selectedCrop} seluas ${hectares.toFixed(4)} hectares:\n\n`;
+                    suggestions += `Rekomendasi dosis pupuk:\n`;
+                    suggestions += `• Pupuk Urea: ${ureaAmount} kg\n`;
+                    suggestions += `• Pupuk NPK: ${npkAmount} kg\n\n`;
+                    suggestions += "Saran: Aplikasikan semua pupuk sebagai aplikasi dasar sebelum tanam.";
+                }
+
+                // Update display
+                document.getElementById('urea-amount').textContent = `${ureaAmount} kg`;
+                document.getElementById('npk-amount').textContent = `${npkAmount} kg`;
+                document.getElementById('suggestions').textContent = suggestions;
+            } else {
+                results.classList.add('hidden');
+            }
+
+        }
+    </script>
+    <footer class="text-center mt-8 mb-6">
+        <p class="text-gray-600 text-sm mb-2">&copy; Thomas Ofni Sonny Pratama</p>
+        <p class="text-gray-500 text-sm">Penyuluh Pertanian - Dinas Tanaman Pangan, Hortikultura, dan Perkebunan Kab. Manggarai Barat</p>
+    </footer>
+</body>
+</html>
